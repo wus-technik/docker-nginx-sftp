@@ -26,7 +26,9 @@ LABEL com.wus-technik.upstream.source="https://github.com/theomega/docker-nginx-
 # into the image (~57 MB) to keep two processes alive. entrypoint.sh does that
 # itself, with tini (23 KiB) as PID 1 - see the comment there on why the shell
 # must not be PID 1.
-RUN apk add --no-cache nginx openssh-server openssh-sftp-server tini
+# Refresh packages already installed in the pinned base before adding services.
+RUN apk upgrade --no-cache && \
+    apk add --no-cache nginx openssh-server openssh-sftp-server tini
 
 # NGINX
 RUN mkdir -p /run/nginx/ && \
