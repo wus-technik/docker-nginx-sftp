@@ -15,7 +15,8 @@ sudo apt-get install -y --no-install-recommends qemu-system-arm ipxe-qemu
 base=$(awk '$1 == "FROM" {print $2; exit}' Dockerfile)
 docker build --platform linux/arm64 -t smoke-vm - <<EOF
 FROM $base
-RUN apk add --no-cache linux-virt docker-engine iproute2 e2fsprogs
+RUN apk add --no-cache linux-virt docker-engine iproute2 mkinitfs
+RUN mkinitfs -F "base virtio ext4" -o /boot/initramfs-virt "\$(ls /lib/modules)"
 COPY <<'INIT' /test-init
 #!/bin/sh
 set -ex
