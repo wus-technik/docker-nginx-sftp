@@ -2,6 +2,7 @@ name: ci
 
 on:
   push:
+    branches-ignore: ["dependabot/**"]
   pull_request:
 
 # Read-only token: this workflow only builds and tests, and also runs for
@@ -22,6 +23,10 @@ jobs:
       with:
         # nothing is pushed; do not leave the token in .git/config
         persist-credentials: false
+
+    - name: Test dependency merge policy
+      if: matrix.platform == 'linux/amd64'
+      run: python3 ci/test_merge_dependencies.py
 
     - name: install shellcheck
       run: |

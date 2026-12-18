@@ -2,13 +2,14 @@ version: 2
 
 updates:
   # Actions are pinned to commit SHAs; Dependabot bumps the SHA and the
-  # version comment together. One PR for all of them.
+  # version comment together. Keep major upgrades separate.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     groups:
       actions:
+        update-types: [minor, patch]
         patterns:
           - "*"
     commit-message:
