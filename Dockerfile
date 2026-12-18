@@ -2,8 +2,8 @@
 # always builds on the same base, and a moved tag cannot slip a different image
 # in. The tag stays in front for humans and so Dependabot (docker ecosystem)
 # can propose digest and version bumps as reviewable PRs. Update both together:
-#   docker buildx imagetools inspect alpine:3.24   (the top-level "Digest")
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#   docker buildx imagetools inspect alpine:3.25.1   (the top-level "Digest")
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 LABEL org.opencontainers.image.title="docker-nginx-sftp" \
       org.opencontainers.image.description="wus-technik maintained nginx image serving static files that are managed over SFTP, based on upstream theomega/docker-nginx-sftp" \

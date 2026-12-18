@@ -121,7 +121,7 @@ start_default() {
 # under test.
 build_client_image() {
     docker build -q -t "${CLIENT_IMAGE}" - >/dev/null <<'DOCKERFILE'
-FROM alpine:3.24
+FROM alpine:3.25.1
 RUN apk add --no-cache openssh-client sshpass
 DOCKERFILE
 }

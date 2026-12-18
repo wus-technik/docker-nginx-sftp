@@ -134,7 +134,7 @@ Internals
 ---------
 The internals of this image are quiet straight forward. The container is based
 on alpine linux, pinned by tag and digest in the `FROM` line of the
-`Dockerfile` (`alpine:3.24@sha256:...`, so Dependabot can propose updates to
+`Dockerfile` (`alpine:3.25.1@sha256:...`, so Dependabot can propose updates to
 both), and contains the following additional packages:
   * `openssh-server` and `openssh-sftp-server` to provide the sftp server
   * `nginx` to provide the http server
