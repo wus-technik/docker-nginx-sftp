@@ -134,8 +134,8 @@ Internals
 ---------
 The internals of this image are quiet straight forward. The container is based
 on alpine linux, pinned by tag and digest in the `FROM` line of the
-`Dockerfile` (`alpine:3.25.1@sha256:...`, so Dependabot can propose updates to
-both), and contains the following additional packages:
+`Dockerfile` (Dependabot tracks both the version and the digest), and contains
+the following additional packages:
   * `openssh-server` and `openssh-sftp-server` to provide the sftp server
   * `nginx` to provide the http server
   * `tini` as PID 1, which forwards signals to both services and reaps orphans
@@ -194,3 +194,15 @@ before using this image. The normal way to do this would be to have two separate
 docker images, one for the sftp server and one for the http server and have a
 shared volume. This container takes another approach for experimentation
 purposes.
+
+Dependency maintenance
+----------------------
+Dependabot checks Alpine and GitHub Actions weekly. The smoke-test client
+uses the same base as the Dockerfile. The required `test` check covers
+amd64, arm64 and arm/v7. Failed checks leave the pull request open.
+
+Only signed Dependabot updates based on current master within the same major version qualify
+for automatic merging. Major updates and unexpected changes need manual
+review. After an automatic merge the workflow explicitly starts the
+`latest` build because pushes made with the GitHub Actions token do not
+trigger push workflows. New `stable` releases still require a release tag.
