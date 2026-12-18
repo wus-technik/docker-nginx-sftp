@@ -62,4 +62,4 @@ for i in {1..14}; do
 done
 timeout 10 docker -H "$host" version
 docker save "$image" "$SMOKE_CLIENT" | docker -H "$host" load
-DOCKER_HOST=$host ./ci/smoke-test.sh "$image"
+SMOKE_START_TIMEOUT=600 DOCKER_HOST=$host ./ci/smoke-test.sh "$image"

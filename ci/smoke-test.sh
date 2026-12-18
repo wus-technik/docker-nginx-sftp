@@ -83,7 +83,7 @@ running() {
 # which is either flaky or slow.
 wait_ready() {
     waited=0
-    while [ "${waited}" -lt 60 ]; do
+    while [ "${waited}" -lt "${SMOKE_START_TIMEOUT:-60}" ]; do
         if docker exec "${CONTAINER}" wget -q -O /dev/null http://127.0.0.1/internal/health 2>/dev/null; then
             return 0
         fi
@@ -271,7 +271,14 @@ check_refused "PASSWORD_FILE unreadable" "not a readable file" \
 # ---------------------------------------------------------------------------
 
 echo "== http: nginx serves the webroot =="
-if start_default; then
+# Use one temporary RSA key across service checks. Generating 4096-bit
+# keys repeatedly is slow under ARM emulation. The dedicated generation
+# test below still starts with an empty volume and exercises both keys.
+new_volume servicekeys
+SERVICE_KEYS=${volume}
+docker run --rm -v "${SERVICE_KEYS}:/k" --entrypoint ssh-keygen "${CLIENT_IMAGE}" \
+    -q -t rsa -b 4096 -N '' -f /k/ssh_host_rsa_key
+if start_default -v "${SERVICE_KEYS}:/etc/ssh/keys"; then
     docker exec "${CONTAINER}" sh -c 'echo smoke-index > /data/webroot/index.html'
     docker exec "${CONTAINER}" sh -c 'mkdir -p /data/webroot/sub && echo smoke-sub > /data/webroot/sub/index.html'
 
@@ -428,7 +435,7 @@ drop_container
 # A crashed sshd has to take the container down just like a crashed nginx -
 # otherwise the container stays "up" while nobody can upload any more.
 echo "== watchdog: sshd crash stops the container =="
-if start_default; then
+if start_default -v "${SERVICE_KEYS}:/etc/ssh/keys"; then
     # shellcheck disable=SC2016  # expands inside the container, not here
     check_watchdog "sshd" 'kill -9 "$(pidof sshd)"'
 fi
@@ -443,7 +450,7 @@ drop_container
 # ---------------------------------------------------------------------------
 
 echo "== signals: docker stop terminates promptly =="
-if start_default; then
+if start_default -v "${SERVICE_KEYS}:/etc/ssh/keys"; then
     started=$(date +%s)
     docker stop -t 30 "${CONTAINER}" >/dev/null
     elapsed=$(( $(date +%s) - started ))
@@ -472,7 +479,7 @@ docker run --rm -v "${SECRET_VOLUME}:/s" -e "SFTP_PASSWORD=${SFTP_PASSWORD}" \
     --entrypoint sh "${CLIENT_IMAGE}" -c 'printf "%s\n" "$SFTP_PASSWORD" > /s/sftp_password'
 
 if start_container -e "USER=${SFTP_USER}" \
-    -e PASSWORD_FILE=/run/secrets/sftp_password \
+    -v "${SERVICE_KEYS}:/etc/ssh/keys" -e PASSWORD_FILE=/run/secrets/sftp_password \
     -v "${SECRET_VOLUME}:/run/secrets:ro"; then
     listing=$(sftp_batch 'pwd') || true
     environ=$(service_environ 1)
