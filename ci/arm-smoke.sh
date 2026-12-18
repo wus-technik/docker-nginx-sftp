@@ -11,7 +11,7 @@ cleanup() {
 }
 trap cleanup EXIT
 sudo apt-get update -qq
-sudo apt-get install -y --no-install-recommends qemu-system-arm
+sudo apt-get install -y --no-install-recommends qemu-system-arm ipxe-qemu
 base=$(awk '$1 == "FROM" {print $2; exit}' Dockerfile)
 docker build --platform linux/arm64 -t smoke-vm - <<EOF
 FROM $base
@@ -52,10 +52,11 @@ FROM $base
 RUN apk add --no-cache openssh-client sshpass
 EOF
 host=tcp://127.0.0.1:12375
-for i in {1..90}; do
+for i in {1..24}; do
     kill -0 "$pid"
     if timeout 4 docker -H "$host" info >/dev/null 2>&1; then break; fi
     sleep 2
 done
+timeout 10 docker -H "$host" version
 docker save "$image" "$SMOKE_CLIENT" | docker -H "$host" load
 DOCKER_HOST=$host ./ci/smoke-test.sh "$image"
