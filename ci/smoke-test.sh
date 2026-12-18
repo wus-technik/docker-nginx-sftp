@@ -22,7 +22,7 @@ NETWORK=""
 # Every volume the script creates, space separated; cleanup removes exactly
 # these by name.
 VOLUMES=""
-CLIENT_IMAGE="nginx-sftp-smoke-client:latest"
+CLIENT_IMAGE="${SMOKE_CLIENT:-nginx-sftp-smoke-client:latest}"
 
 SFTP_USER=smokeuser
 SFTP_PASSWORD=smokepassword
@@ -120,8 +120,9 @@ start_default() {
 # on a developer machine and on a runner, without adding tools to the image
 # under test.
 build_client_image() {
-    docker build -q -t "${CLIENT_IMAGE}" - >/dev/null <<'DOCKERFILE'
-FROM alpine:3.25.1
+    base=$(awk '$1 == "FROM" { print $2; exit }' "$(dirname "$0")/../Dockerfile")
+    docker build -q -t "${CLIENT_IMAGE}" - >/dev/null <<DOCKERFILE
+FROM ${base}
 RUN apk add --no-cache openssh-client sshpass
 DOCKERFILE
 }
@@ -222,7 +223,7 @@ check_watchdog() {
 NETWORK="nginx-sftp-smoke-net-$$"
 docker network rm "${NETWORK}" >/dev/null 2>&1 || true
 docker network create "${NETWORK}" >/dev/null
-build_client_image
+if [ -z "${SMOKE_CLIENT:-}" ]; then build_client_image; fi
 
 # ---------------------------------------------------------------------------
 # 1. Bad configuration is rejected before anything starts

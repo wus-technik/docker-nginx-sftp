@@ -48,7 +48,12 @@ jobs:
 
     - name: smoke test built image
       timeout-minutes: 30
-      run: ./ci/smoke-test.sh nginx-sftp:test
+      run: |
+        if [[ "${{ matrix.platform }}" == linux/amd64 ]]; then
+          ./ci/smoke-test.sh nginx-sftp:test
+        else
+          bash ci/arm-smoke.sh nginx-sftp:test
+        fi
 
   test:
     needs: smoke
