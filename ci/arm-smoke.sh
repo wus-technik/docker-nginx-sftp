@@ -16,13 +16,12 @@ base=$(awk '$1 == "FROM" {print $2; exit}' Dockerfile)
 docker build --platform linux/arm64 -t smoke-vm - <<EOF
 FROM $base
 RUN apk add --no-cache linux-virt docker-engine iproute2 mkinitfs
-RUN mkinitfs -F "base virtio ext4" -o /boot/initramfs-virt "\$(ls /lib/modules)"
 COPY <<'INIT' /test-init
 #!/bin/sh
 set -ex
-mount -t proc proc /proc
-mount -t sysfs sys /sys
-mount -t devtmpfs dev /dev
+mountpoint -q /proc || mount -t proc proc /proc
+mountpoint -q /sys || mount -t sysfs sys /sys
+mountpoint -q /dev || mount -t devtmpfs dev /dev
 mkdir -p /dev/pts /sys/fs/cgroup /run
 mount -t devpts devpts /dev/pts
 mount -t cgroup2 none /sys/fs/cgroup
@@ -38,6 +37,8 @@ EOF
 rootfs=$(docker create --platform linux/arm64 smoke-vm)
 mkdir "$tmp/root"
 docker export "$rootfs" | sudo tar -xf - -C "$tmp/root"
+# Alpine generates a root-only initramfs. QEMU runs unprivileged.
+sudo chmod a+r "$tmp/root/boot/"{vmlinuz,initramfs}-virt
 truncate -s 4G "$tmp/disk"
 sudo mkfs.ext4 -q -F -d "$tmp/root" "$tmp/disk"
 # Only the disposable runner can reach the VM. No guest internet access.
