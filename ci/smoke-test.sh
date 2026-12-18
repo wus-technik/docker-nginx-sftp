@@ -330,6 +330,7 @@ if start_default; then
 ls') || true
 
     if echo "${listing}" | grep -qiE 'permission denied|connection closed|not a valid|broken pipe'; then
+        docker logs "${CONTAINER}" 2>&1 | tail -30
         fail "sftp login failed: ${listing}"
     elif ! echo "${listing}" | grep -q 'Remote working directory: /'; then
         fail "sftp session is not chrooted to the home directory, got: ${listing}"

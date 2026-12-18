@@ -10,8 +10,11 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: test
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux/amd64, linux/arm64, linux/arm/v7]
     runs-on: ubuntu-latest
     steps:
     - name: check out code
@@ -33,12 +36,23 @@ jobs:
     - name: lint shell scripts
       run: shellcheck entrypoint.sh ci/smoke-test.sh
 
+    - name: Set up QEMU
+      if: matrix.platform != 'linux/amd64'
+      uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
     - name: set up Docker Buildx
       uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
     - name: build docker image
-      run: docker build --pull --tag nginx-sftp:test .
+      run: docker build --platform ${{ matrix.platform }} --pull --tag nginx-sftp:test .
 
     - name: smoke test built image
-      timeout-minutes: 15
+      timeout-minutes: 30
       run: ./ci/smoke-test.sh nginx-sftp:test
+
+  test:
+    needs: smoke
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.smoke.result }}" = success
