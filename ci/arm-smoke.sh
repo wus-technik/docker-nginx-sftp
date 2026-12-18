@@ -19,6 +19,7 @@ RUN apk add --no-cache linux-virt docker-engine iproute2 mkinitfs
 COPY <<'INIT' /test-init
 #!/bin/sh
 set -ex
+mount -o remount,rw /
 mountpoint -q /proc || mount -t proc proc /proc
 mountpoint -q /sys || mount -t sysfs sys /sys
 mountpoint -q /dev || mount -t devtmpfs dev /dev
@@ -44,7 +45,7 @@ sudo mkfs.ext4 -q -F -d "$tmp/root" "$tmp/disk"
 # Only the disposable runner can reach the VM. No guest internet access.
 qemu-system-aarch64 -machine virt -cpu max -smp 2 -m 2048 -nographic -no-reboot \
     -kernel "$tmp/root/boot/vmlinuz-virt" -initrd "$tmp/root/boot/initramfs-virt" \
-    -append 'console=ttyAMA0 root=/dev/vda rw modules=virtio_pci,virtio_blk,ext4 init=/test-init quiet' \
+    -append 'console=ttyAMA0 root=/dev/vda rw modules=virtio_pci,virtio_blk,ext4 init=/test-init panic=1 quiet' \
     -drive "file=$tmp/disk,if=virtio,format=raw" \
     -nic user,model=virtio-net-pci,restrict=on,hostfwd=tcp:127.0.0.1:12375-:2375 &
 pid=$!
@@ -54,7 +55,7 @@ FROM $base
 RUN apk add --no-cache openssh-client sshpass
 EOF
 host=tcp://127.0.0.1:12375
-for i in {1..24}; do
+for i in {1..14}; do
     kill -0 "$pid"
     if timeout 4 docker -H "$host" info >/dev/null 2>&1; then break; fi
     sleep 2
